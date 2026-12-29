@@ -1,0 +1,58 @@
+[
+  {
+    "id": "SQLI_001",
+    "owasp": "A05:2025",
+    "description": "UNION SELECT signature",
+    "scope": "all",
+    "enabled": true,
+    "pattern": "\\bunion\\s+(?:all\\s+)?select\\b"
+  },
+  {
+    "id": "SQLI_002",
+    "owasp": "A05:2025",
+    "description": "Simple numeric boolean-equality signature",
+    "scope": "all",
+    "enabled": true,
+    "pattern": "\\b(?:or|and)\\s+['\"]?\\d+['\"]?\\s*=\\s*['\"]?\\d+['\"]?"
+  },
+  {
+    "id": "XSS_001",
+    "owasp": "A05:2025",
+    "description": "Script element signature",
+    "scope": "all",
+    "enabled": true,
+    "pattern": "<\\s*script\\b"
+  },
+  {
+    "id": "XSS_002",
+    "owasp": "A05:2025",
+    "description": "Selected inline HTML event handlers",
+    "scope": "all",
+    "enabled": true,
+    "pattern": "<[^<>]{0,256}\\bon(?:error|load|click)\\s*="
+  },
+  {
+    "id": "CMDI_001",
+    "owasp": "A05:2025",
+    "description": "Selected shell-separator and command signatures",
+    "scope": "all",
+    "enabled": true,
+    "pattern": "(?:;|&&|\\|\\|)\\s*(?:whoami|id|uname|cat)\\b"
+  },
+  {
+    "id": "TRAVERSAL_001",
+    "owasp": "A01:2025",
+    "description": "Relative parent-directory segment",
+    "scope": "all",
+    "enabled": true,
+    "pattern": "(?:^|[/\\\\])\\.\\.(?:[/\\\\]|$)"
+  },
+  {
+    "id": "SENSITIVE_001",
+    "owasp": "A02:2025",
+    "description": "Direct requests to selected sensitive dotfiles and directories",
+    "scope": "path",
+    "enabled": true,
+    "pattern": "(?:^|/)\\.(?:env(?:\\.[^/]+)?|git)(?:/|$)"
+  }
+]
