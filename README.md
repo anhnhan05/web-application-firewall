@@ -48,61 +48,134 @@ flowchart LR
     W -->|"Rate limit exceeded"| Q["HTTP 429"]
     W --> L[("Rotating JSONL security logs")]
 ```
-The WAF acts as an additional defensive layer; it does not replace Django's authentication, authorization or CSRF protection.
-Service	Local address
-WAF	http://127.0.0.1:8081
-Django backend	http://127.0.0.1:8000
-Redis	127.0.0.1:6380
-Technology stack
-Technology	Purpose
-Python	Core implementation and automation
-FastAPI and Uvicorn	HTTP server and middleware
-HTTPX	Asynchronous backend forwarding and HTTP tests
-Redis	Shared counters, expiration and temporary blocks
-Lua	Atomic counter and block updates
-Regex and JSON	Configurable security rules
-Pytest	Offline regression tests
-Docker	Local Redis container
-JSON Lines and Python logging	Structured security event recording
-Security implementation
-Rule engine
-Rules are stored in rules/security_rules.json with unique identifiers, OWASP mappings, descriptions, enabled flags, scopes, and patterns. The detector validates and compiles the rules at startup.
-Rule ID	Signature family
-SQLI_001	UNION SELECT
-SQLI_002	Simple boolean equality
-XSS_001	Script elements
-XSS_002	Selected inline HTML event handlers
-CMDI_001	Selected shell-command patterns
-TRAVERSAL_001	Parent directory traversal
-SENSITIVE_001	Requests to selected sensitive URL paths
-Example rule:
-{
-  "id": "SQLI_001",
-  "owasp": "A05:2025",
-  "description": "UNION SELECT signature",
-  "scope": "all",
-  "enabled": true,
-  "pattern": "\\bunion\\s+(?:all\\s+)?select\\b"
-}
-Redis rate limiting
-Scope	Allowance	Counting window	Cooldown
-General traffic	120 requests	60 seconds	60 seconds
-Login POST requests	5 requests	60 seconds	30 seconds
-Counters are scoped by client IP and request category. Redis expiration removes counters and temporary block keys automatically. A Lua script performs the read, increment, expiration, and block operations atomically. Requests exceeding their allowance receive HTTP 429 with a Retry-After header. If Redis is unavailable, the WAF returns HTTP 503 instead of silently bypassing rate limiting.
-Security logging
-Structured events are written to logs/security.jsonl. Each record contains a UTC timestamp, request ID, source IP, HTTP method, coarse route group, decision, rule identifier where applicable, response status and processing latency.
 
-Logging avoids raw request bodies, query values, passwords, cookies and authorization headers. Files rotate at 5 MiB with up to three backups. Responses rejected by Django are distinguished from requests blocked by the WAF.
-OWASP Top 10:2025 alignment
-Risk category	Coverage
-A01 — Broken Access Control	Partial: traversal signatures; application-specific authorization and SSRF require separate controls.
-A02 — Security Misconfiguration	Partial: selected sensitive path requests.
-A03 — Software Supply Chain Failures	Not evaluated; dependency and build-process auditing remain separate.
-A04 — Cryptographic Failures	Not evaluated; the local lab uses HTTP.
-A05 — Injection	Selected SQLi, XSS and command-injection signatures tested.
-A06 — Insecure Design	Requires application threat modeling and business-logic review.
-A07 — Authentication Failures	Partial: login rate limiting; Django owns authentication.
-A08 — Software or Data Integrity Failures	Not evaluated; integrity and trust boundaries require separate controls.
-A09 — Security Logging and Alerting Failures	Structured event logging implemented; no production alerting pipeline.
-A10 — Mishandling of Exceptional Conditions	Partial: malformed JSON and unsupported encoding tested; a body-size limit is configured.
-OWASP Top 10 is a risk framework, not a certification or a claim that a WAF can protect against every category.
+> The WAF acts as an additional defensive layer rather than a replacement for Django's authentication, authorization, and CSRF protection.
+
+## Local Environment
+
+| Service | Local Address |
+|---|---|
+| WAF | `http://127.0.0.1:8081` |
+| Django Backend | `http://127.0.0.1:8000` |
+| Redis | `127.0.0.1:6380` |
+
+---
+
+## Technology Stack
+
+| Technology | Purpose |
+|---|---|
+| Python | Core implementation and automation |
+| FastAPI & Uvicorn | HTTP server and middleware |
+| HTTPX | Asynchronous request forwarding and HTTP testing |
+| Redis | Request counters, expiration, and temporary IP blocking |
+| Lua | Atomic rate-limiting operations |
+| Regex & JSON | Configurable attack detection rules |
+| Pytest | Automated regression testing |
+| Docker | Containerized Redis environment |
+| JSON Lines & Python Logging | Structured security event logging |
+
+---
+
+## Security Implementation
+
+### 1. Configurable Rule Engine
+
+Security rules are stored in `rules/security_rules.json`.
+
+Each rule contains:
+
+- Unique rule identifier
+- OWASP risk category
+- Rule description
+- Enabled or disabled status
+- Inspection scope
+- Regular expression pattern
+
+Rules are validated and compiled during application startup.
+
+#### Implemented Security Rules
+
+| Rule ID | Detection Signature |
+|---|---|
+| `SQLI_001` | UNION SELECT injection patterns |
+| `SQLI_002` | Boolean equality patterns |
+| `XSS_001` | Script elements |
+| `XSS_002` | Selected inline HTML event handlers |
+| `CMDI_001` | Selected shell-command patterns |
+| `TRAVERSAL_001` | Parent directory traversal |
+| `SENSITIVE_001` | Requests to selected sensitive URL paths |
+
+#### Example Rule Configuration
+
+```json
+{
+    "id": "SQLI_001",
+    "owasp": "A05:2025",
+    "description": "UNION SELECT signature",
+    "scope": "all",
+    "enabled": true,
+    "pattern": "\\bunion\\s+(?:all\\s+)?select\\b"
+}
+```
+
+### 2. Redis-Backed Rate Limiting
+
+The WAF implements request rate limiting and temporary IP blocking using Redis.
+
+| Request Scope | Maximum Requests | Time Window | Cooldown |
+|---|---:|---:|---:|
+| General traffic | 120 | 60 seconds | 60 seconds |
+| Login POST requests | 5 | 60 seconds | 30 seconds |
+
+**Implementation features:**
+
+- Request counters scoped by client IP and request category.
+- Automatic counter expiration and temporary block removal.
+- Atomic counter updates using Lua scripts.
+- HTTP `429 Too Many Requests` with a `Retry-After` header when limits are exceeded.
+- HTTP `503 Service Unavailable` when Redis is unavailable, preventing silent bypass of rate limiting.
+
+### 3. Structured Security Logging
+
+Security events are recorded in `logs/security.jsonl`.
+
+Each event contains:
+
+- UTC timestamp
+- Unique request identifier
+- Source IP address
+- HTTP method
+- Route group
+- Security decision
+- Matched security rule
+- HTTP response status
+- Processing latency
+
+**Logging features:**
+
+- JSON Lines format for structured event analysis.
+- Automatic log rotation at 5 MiB with up to three backup files.
+- Separation of WAF-generated rejections from backend-generated rejections.
+- Exclusion of raw request bodies, query values, passwords, cookies, and authorization headers.
+
+---
+
+## OWASP Top 10:2025 Alignment
+
+The following table summarizes the WAF's implemented controls and remaining limitations.
+
+| ID | Risk Category | Coverage |
+|---|---|---|
+| A01 | Broken Access Control | Partial — selected path traversal signatures |
+| A02 | Security Misconfiguration | Partial — selected sensitive file access rules |
+| A03 | Software Supply Chain Failures | Not evaluated — requires dependency and supply-chain auditing |
+| A04 | Cryptographic Failures | Not evaluated — local environment uses HTTP |
+| A05 | Injection | Selected SQL injection, XSS, and command injection signatures tested |
+| A06 | Insecure Design | Requires application-specific threat modeling and business logic review |
+| A07 | Authentication Failures | Partial — login rate limiting and temporary blocking |
+| A08 | Software or Data Integrity Failures | Not evaluated — requires separate integrity controls |
+| A09 | Security Logging and Alerting Failures | Structured security logging implemented |
+| A10 | Mishandling of Exceptional Conditions | Partial — malformed JSON, unsupported encoding, and configured request body size limits |
+
+> **Important:** This project uses OWASP Top 10:2025 as a security risk framework. It is not an OWASP-certified solution and does not claim comprehensive protection against all ten risk categories.
