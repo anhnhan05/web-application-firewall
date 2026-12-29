@@ -1,5 +1,5 @@
 Web Application Firewall (WAF)
-A configurable Python reverse-proxy firewall that inspects HTTP requests before forwarding them to a backend application. Developed as a cybersecurity engineering portfolio project and evaluated in a controlled local lab against a Django social networking application built for CMPUT 404 at the University of Alberta.
+A configurable Python reverse-proxy firewall that inspects HTTP requests before forwarding them to a backend application.
 
 Status: functional educational prototype, not a production-ready firewall.
 Project highlights
