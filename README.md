@@ -106,18 +106,6 @@ Rules are validated and compiled during application startup.
 | `TRAVERSAL_001` | Parent directory traversal |
 | `SENSITIVE_001` | Requests to selected sensitive URL paths |
 
-#### Example Rule Configuration
-
-```json
-{
-    "id": "SQLI_001",
-    "owasp": "A05:2025",
-    "description": "UNION SELECT signature",
-    "scope": "all",
-    "enabled": true,
-    "pattern": "\\bunion\\s+(?:all\\s+)?select\\b"
-}
-```
 
 ### 2. Redis-Backed Rate Limiting
 
@@ -152,15 +140,6 @@ Each event contains:
 - HTTP response status
 - Processing latency
 
-**Logging features:**
-
-- JSON Lines format for structured event analysis.
-- Automatic log rotation at 5 MiB with up to three backup files.
-- Separation of WAF-generated rejections from backend-generated rejections.
-- Exclusion of raw request bodies, query values, passwords, cookies, and authorization headers.
-
----
-
 ## OWASP Top 10:2025 Alignment
 
 The following table summarizes the WAF's implemented controls and remaining limitations.
@@ -178,4 +157,3 @@ The following table summarizes the WAF's implemented controls and remaining limi
 | A09 | Security Logging and Alerting Failures | Structured security logging implemented |
 | A10 | Mishandling of Exceptional Conditions | Partial — malformed JSON, unsupported encoding, and configured request body size limits |
 
-> **Important:** This project uses OWASP Top 10:2025 as a security risk framework. It is not an OWASP-certified solution and does not claim comprehensive protection against all ten risk categories.
